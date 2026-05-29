@@ -254,10 +254,9 @@
 <div id="app">
 
   <div id="top">
-    <span id="date-lbl"></span>
-    <span id="">
-      <span id="-dot"></span>
-      <span id="-txt">connected</span>
+    <span id="date-lbl"></span><span id="sync">
+      <span id="sync-dot"></span>
+      <span id="sync-txt">connected</span>
     </span>
   </div>
 
@@ -306,19 +305,24 @@ const GOAL = 500;
 const R = 105;
 const CIRC = 2 * Math.PI * R;
 
-let count = 0, pending = 0, Timer = null;
-
+let count = 0, pending = 0, syncTimer = null;
+let activeId = null;
+    
 const arc = document.getElementById("arc");
 arc.style.strokeDasharray = CIRC;
 arc.style.strokeDashoffset = CIRC;
 
 function today() { return new Date().toISOString().slice(0,10); }
 
-function set(s) {
-  const dot = document.getElementById("-dot");
-  const txt = document.getElementById("-txt");
-  dot.className = s === "ing" ? "ing" : s === "error" ? "error" : "";
-  txt.textContent = s === "ing" ? "ing…" : s === "error" ? "offline" : "ed";
+function setSync(s) {
+  const dot = document.getElementById("sync-dot");
+  const txt = document.getElementById("sync-txt");
+
+  dot.className = s === "syncing" ? "syncing" : s === "error" ? "error" : "";
+  txt.textContent =
+    s === "syncing" ? "syncing…" :
+    s === "error" ? "offline" :
+    "synced";
 }
 
 async function load() {
@@ -334,33 +338,52 @@ async function load() {
     );
 
     const d = await r.json();
-    if (d && d[0]) count = d[0].count;
-    else count = 0;
+
+    if (d && d[0]) {
+      activeId = d[0].id;
+      count = d[0].count || 0;
+    } else {
+      activeId = null;
+      count = 0;
+    }
 
     render();
     setSync("ok");
-  } catch {
+  } catch (e) {
+    console.log(e);
     setSync("error");
   }
 }
-
+  
 async function sync() {
-  if (!pending) return;
-  const n = pending; pending = 0;
-  setSync("syncing");
-  try {
-    const r = await fetch(`${SURL}/rest/v1/rpc/increment_tasbeeh`, {
-      method: "POST",
-      headers: { apikey: SKEY, Authorization: `Bearer ${SKEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: n })
-    });
-    const v = await r.json();
-    if (typeof v === "number") count = v;
-    setSync("ok");
-  } catch { pending += n; setSync("error"); }
-  render();
-}
+  if (!pending || !activeId) return;
 
+  pending = 0;
+  setSync("syncing");
+
+  const r = await fetch(`${SURL}/rest/v1/tasbeeh_logs?id=eq.${activeId}`, {
+    method: "PATCH",
+    headers: {
+      apikey: SKEY,
+      Authorization: `Bearer ${SKEY}`,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal"
+    },
+    body: JSON.stringify({
+      count: count,
+      updated_at: new Date().toISOString()
+    })
+  });
+
+  if (!r.ok) {
+    console.log(await r.text());
+    setSync("error");
+    return;
+  }
+
+  setSync("ok");
+}
+  
 function schedule() { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); }
 
 function render() {
