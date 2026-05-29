@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Tasbeeh</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-light: #E1F5EE;
+    --green-border: #5DCAA5;
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --surface2: #1e1e1e;
+    --text: #f5f5f5;
+    --text-muted: #888;
+    --text-faint: #555;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    font-family: 'Outfit', sans-serif;
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  #app {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(env(safe-area-inset-top), 20px) 24px max(env(safe-area-inset-bottom), 24px);
+  }
+
+  /* TOP BAR */
+  #top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    margin-bottom: 4px;
+  }
+
+  #date-lbl {
+    font-size: 13px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  #sync {
+    font-size: 12px;
+    color: var(--text-faint);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  #sync-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  #sync-dot.syncing { background: #EF9F27; }
+  #sync-dot.error   { background: #E24B4A; }
+
+  /* RING */
+  #ring-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 0;
+  }
+
+  #ring-wrap {
+    position: relative;
+    width: min(72vw, 300px);
+    height: min(72vw, 300px);
+  }
+
+  #ring-wrap svg {
+    width: 100%; height: 100%;
+    transform: rotate(-90deg);
+    overflow: visible;
+  }
+
+  .ring-track {
+    fill: none;
+    stroke: var(--surface2);
+    stroke-width: 12;
+  }
+
+  #arc {
+    fill: none;
+    stroke: var(--green);
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 659;
+    stroke-dashoffset: 659;
+    transition: stroke-dashoffset 0.4s cubic-bezier(.4,0,.2,1), stroke 0.4s;
+  }
+
+  #ring-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  #count-num {
+    font-size: clamp(52px, 16vw, 80px);
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1;
+    letter-spacing: -2px;
+    transition: transform 0.07s ease;
+  }
+
+  #count-lbl {
+    font-size: 13px;
+    color: var(--text-faint);
+    font-weight: 400;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  #goal-lbl {
+    font-size: 13px;
+    color: var(--text-faint);
+    margin-top: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  #goal-lbl span {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  /* STATS */
+  #stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 0 14px;
+    flex-shrink: 0;
+  }
+
+  .sc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+
+  .sc .sl {
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+  }
+
+  .sc .sv {
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* TAP BUTTON */
+  #tap-btn {
+    width: 100%;
+    flex-shrink: 0;
+    height: clamp(72px, 18vw, 90px);
+    background: var(--green);
+    border: none;
+    border-radius: 18px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 18px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.07s ease, background 0.2s;
+    touch-action: manipulation;
+    letter-spacing: 0.3px;
+  }
+
+  #tap-btn:active { transform: scale(0.96); }
+
+  #tap-btn.done {
+    background: var(--surface2);
+    color: var(--green);
+    border: 1px solid var(--green);
+  }
+
+  #tap-btn svg { flex-shrink: 0; }
+
+  /* DONE BANNER */
+  #banner {
+    display: none;
+    width: 100%;
+    background: rgba(29,158,117,0.15);
+    border: 1px solid rgba(29,158,117,0.3);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--green);
+    text-align: center;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+  }
+
+  #undo-btn {
+    background: none;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    color: var(--text-faint);
+    cursor: pointer;
+    padding: 10px 0 0;
+    touch-action: manipulation;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="top">
+    <span id="date-lbl"></span>
+    <span id="sync">
+      <span id="sync-dot"></span>
+      <span id="sync-txt">connected</span>
+    </span>
+  </div>
+
+  <div id="ring-section">
+    <div id="ring-wrap">
+      <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+        <circle class="ring-track" cx="110" cy="110" r="105"/>
+        <circle id="arc" cx="110" cy="110" r="105"/>
+      </svg>
+      <div id="ring-center">
+        <span id="count-num">0</span>
+        <span id="count-lbl">today</span>
+      </div>
+    </div>
+    <div id="goal-lbl">daily goal: <span>500</span></div>
+  </div>
+
+  <div id="stats">
+    <div class="sc">
+      <div class="sl">remaining</div>
+      <div class="sv" id="stat-rem">500</div>
+    </div>
+    <div class="sc">
+      <div class="sl">progress</div>
+      <div class="sv" id="stat-pct">0%</div>
+    </div>
+  </div>
+
+  <div id="banner">✓ Goal complete — Alhamdulillah!</div>
+
+  <button id="tap-btn">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Tap to count
+  </button>
+
+  <button id="undo-btn">undo last</button>
+
+</div>
+
+<script>
+const SURL = "https://hdeeljscuetqbeqgexds.supabase.co";
+const SKEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhkZWVsanNjdWV0cWJlcWdleGRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNTEwNjgsImV4cCI6MjA5NTYyNzA2OH0.KcwjZr-8ls5I4FJJPYfrPcDAT9b3Plvr5nyhsaJaZ00";
+const GOAL = 500;
+const R = 105;
+const CIRC = 2 * Math.PI * R;
+
+let count = 0, pending = 0, syncTimer = null;
+
+const arc = document.getElementById("arc");
+arc.style.strokeDasharray = CIRC;
+arc.style.strokeDashoffset = CIRC;
+
+function today() { return new Date().toISOString().slice(0,10); }
+
+function setSync(s) {
+  const dot = document.getElementById("sync-dot");
+  const txt = document.getElementById("sync-txt");
+  dot.className = s === "syncing" ? "syncing" : s === "error" ? "error" : "";
+  txt.textContent = s === "syncing" ? "syncing…" : s === "error" ? "offline" : "synced";
+}
+
+async function load() {
+  try {
+    const r = await fetch(`${SURL}/rest/v1/tasbeeh_logs?date=eq.${today()}&select=count`,
+      { headers: { apikey: SKEY, Authorization: `Bearer ${SKEY}` } });
+    const d = await r.json();
+    if (d && d[0]) count = d[0].count;
+    render(); setSync("ok");
+  } catch { setSync("error"); }
+}
+
+async function sync() {
+  if (!pending) return;
+  const n = pending; pending = 0;
+  setSync("syncing");
+  try {
+    const r = await fetch(`${SURL}/rest/v1/rpc/increment_tasbeeh`, {
+      method: "POST",
+      headers: { apikey: SKEY, Authorization: `Bearer ${SKEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ tap_date: today(), amount: n })
+    });
+    const v = await r.json();
+    if (typeof v === "number") count = v;
+    setSync("ok");
+  } catch { pending += n; setSync("error"); }
+  render();
+}
+
+function schedule() { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); }
+
+function render() {
+  const pct = Math.min(count / GOAL, 1);
+  document.getElementById("count-num").textContent = count;
+  arc.style.strokeDashoffset = CIRC * (1 - pct);
+  arc.style.stroke = count >= GOAL ? "#0F6E56" : "#1D9E75";
+  document.getElementById("stat-rem").textContent = Math.max(0, GOAL - count);
+  document.getElementById("stat-pct").textContent = Math.round(pct * 100) + "%";
+  const btn = document.getElementById("tap-btn");
+  const ban = document.getElementById("banner");
+  if (count >= GOAL) {
+    btn.classList.add("done");
+    btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Goal complete!`;
+    ban.style.display = "block";
+  } else {
+    btn.classList.remove("done");
+    btn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Tap to count`;
+    ban.style.display = "none";
+  }
+}
+
+function pulse() {
+  const el = document.getElementById("count-num");
+  el.style.transform = "scale(1.15)";
+  setTimeout(() => el.style.transform = "scale(1)", 80);
+}
+
+document.getElementById("tap-btn").addEventListener("click", () => {
+  count++; pending++; pulse(); render(); schedule();
+});
+
+document.getElementById("undo-btn").addEventListener("click", () => {
+  if (count <= 0) return;
+  count--; pending = Math.max(pending - 1, -1); render(); schedule();
+});
+
+const d = new Date();
+document.getElementById("date-lbl").textContent =
+  d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
+load();
+</script>
+</body>
+</html>
