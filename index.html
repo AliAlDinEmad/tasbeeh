@@ -323,12 +323,25 @@ function setSync(s) {
 
 async function load() {
   try {
-    const r = await fetch(`${SURL}/rest/v1/tasbeeh_logs?date=eq.${today()}&select=count`,
-      { headers: { apikey: SKEY, Authorization: `Bearer ${SKEY}` } });
+    const r = await fetch(
+      `${SURL}/rest/v1/tasbeeh_logs?status=eq.active&ended_at=is.null&select=id,count,goal,started_at&order=started_at.desc&limit=1`,
+      {
+        headers: {
+          apikey: SKEY,
+          Authorization: `Bearer ${SKEY}`
+        }
+      }
+    );
+
     const d = await r.json();
     if (d && d[0]) count = d[0].count;
-    render(); setSync("ok");
-  } catch { setSync("error"); }
+    else count = 0;
+
+    render();
+    setSync("ok");
+  } catch {
+    setSync("error");
+  }
 }
 
 async function sync() {
@@ -339,7 +352,7 @@ async function sync() {
     const r = await fetch(`${SURL}/rest/v1/rpc/increment_tasbeeh`, {
       method: "POST",
       headers: { apikey: SKEY, Authorization: `Bearer ${SKEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ tap_date: today(), amount: n })
+      body: JSON.stringify({ amount: n })
     });
     const v = await r.json();
     if (typeof v === "number") count = v;
