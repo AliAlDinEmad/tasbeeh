@@ -358,30 +358,41 @@ async function load() {
 async function sync() {
   if (!pending || !activeId) return;
 
+  const n = pending;
   pending = 0;
   setSync("syncing");
 
-  const r = await fetch(`${SURL}/rest/v1/tasbeeh_logs?id=eq.${activeId}`, {
-    method: "PATCH",
-    headers: {
-      apikey: SKEY,
-      Authorization: `Bearer ${SKEY}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal"
-    },
-    body: JSON.stringify({
-      count: count,
-      updated_at: new Date().toISOString()
-    })
-  });
+  try {
+    const r = await fetch(`${SURL}/rest/v1/tasbeeh_logs?id=eq.${activeId}`, {
+      method: "PATCH",
+      headers: {
+        apikey: SKEY,
+        Authorization: `Bearer ${SKEY}`,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({
+        count: count,
+        updated_at: new Date().toISOString()
+      })
+    });
 
-  if (!r.ok) {
-    console.log(await r.text());
+    const txt = await r.text();
+    console.log("PATCH status:", r.status);
+    console.log("PATCH response:", txt);
+
+    if (!r.ok) {
+      pending += n;
+      setSync("error");
+      return;
+    }
+
+    setSync("ok");
+  } catch (e) {
+    console.log("PATCH error:", e);
+    pending += n;
     setSync("error");
-    return;
   }
-
-  setSync("ok");
 }
   
 function schedule() { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); }
